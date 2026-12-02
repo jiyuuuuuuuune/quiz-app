@@ -1,0 +1,764 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>친구 퀴즈</title>
+  <style>
+:root {
+  color-scheme: light;
+  --paper: #f6f5ec;
+  --white: #fffefa;
+  --ink: #1e2b21;
+  --muted: #536256;
+  --green: #263f2c;
+  --lime: #e3f279;
+  --line: #c7cebf;
+  --radius: 22px;
+  font: 16px/1.5 system-ui, "Malgun Gothic", sans-serif;
+  color: var(--ink);
+  background: var(--paper);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; }
+a { color: inherit; }
+button, input, textarea, select { font: inherit; }
+button, select { cursor: pointer; }
+:focus-visible { outline: 3px solid #547a40; outline-offset: 4px; }
+h1, h2, p { margin: 0; }
+h1 { font-size: clamp(2rem, 6vw, 4.75rem); letter-spacing: -.07em; line-height: 1.12; overflow-wrap: anywhere; }
+h1:focus, main:focus { outline: none; }
+h2 { font-size: 1rem; }
+
+.site-header {
+  max-width: 1180px;
+  margin-inline: auto;
+  min-height: 80px;
+  padding: 12px 32px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  border-bottom: 1px solid var(--line);
+}
+.brand { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; font-weight: 800; }
+.brand-mark {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  background: var(--green);
+  color: var(--lime);
+  font-size: 1.25rem;
+}
+.nav-link { padding: 7px 11px; border-radius: 8px; font-size: .9rem; text-decoration: none; color: var(--green); font-weight: 700; }
+.nav-link:hover, .small:hover { background: #e7ebdf; }
+main { max-width: 1180px; margin: auto; padding: clamp(30px, 7.5vw, 100px) 32px 60px; }
+.hero {
+  display: grid;
+  grid-template-columns: 1.08fr 1fr;
+  min-height: 445px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 32px;
+  background: var(--white);
+}
+.hero-copy {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  padding: clamp(27px, 5.5vw, 76px);
+}
+.badge, .pill {
+  display: inline-block;
+  width: fit-content;
+  border-radius: 100px;
+  background: #edf0e1;
+  color: var(--green);
+  font-size: .875rem;
+  font-weight: 750;
+  padding: 5px 11px;
+  margin-bottom: 16px;
+}
+.intro { color: var(--muted); margin-top: 15px; overflow-wrap: anywhere; }
+.hero-copy .primary, .result button { margin-top: 27px; }
+.hero-art {
+  min-width: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  padding: 35px;
+  background-color: var(--green);
+  background-image: radial-gradient(#829185 1px, transparent 1px);
+  background-size: 18px 18px;
+}
+.tile-board { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; width: min(100%, 273px); transform: rotate(-9deg); }
+.art-tile {
+  aspect-ratio: 1;
+  border: 2px solid #1c3423;
+  border-radius: 22%;
+  display: grid;
+  place-items: center;
+  color: #263b2b;
+  font: 800 clamp(2.65rem, 6.7vw, 6rem)/1 system-ui, sans-serif;
+  box-shadow: 0 7px 0 #182e22;
+}
+.question-tile { background: var(--lime); }
+.circle-tile { background: #f9efe1; }
+.star-tile { background: #bacfb0; }
+.cross-tile { background: #f1bfae; }
+
+.primary, .secondary, .small {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 10px 17px;
+  border: 1px solid transparent;
+  border-radius: 11px;
+  font-weight: 750;
+  text-decoration: none;
+}
+.primary { background: var(--green); color: #fff; }
+.primary:hover { background: #39563e; }
+.secondary { color: var(--green); border-color: #9aa896; background: var(--white); }
+.secondary:hover { background: #edf0e5; }
+.small { min-height: 40px; color: var(--green); padding: 5px 10px; background: transparent; font-size: .875rem; }
+.delete { color: #8c3232; }
+button:disabled { opacity: .48; cursor: default; }
+
+.player, .result, .editor { max-width: 720px; margin-inline: auto; }
+.panel { padding: clamp(18px, 5vw, 44px); border: 1px solid var(--line); border-radius: var(--radius); background: var(--white); }
+.progress-label { color: var(--muted); font-size: .94rem; font-weight: 750; }
+progress { display: block; width: 100%; height: 10px; margin: 8px 0 17px; appearance: none; border: 0; border-radius: 20px; overflow: hidden; background: #e4e8df; }
+progress::-webkit-progress-bar { background: #e4e8df; }
+progress::-webkit-progress-value { background: #48694a; }
+progress::-moz-progress-bar { background: #48694a; }
+.question-panel h1, .result h1, .editor h1 { font-size: clamp(1.9rem, 5vw, 3.3rem); }
+.answer-form { margin-top: 24px; }
+.answer-field, .editor-fields { margin: 0; padding: 0; min-inline-size: 0; border: 0; }
+.choice-options { display: grid; gap: 8px; }
+.boolean-options { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.option {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 11px 14px;
+  cursor: pointer;
+  min-height: 50px;
+  background: #f7f8f1;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.option:has(:checked) { border-color: #49714a; background: #e5eedc; }
+.option:has(:disabled) { cursor: default; }
+.option-text { min-width: 0; overflow-wrap: anywhere; }
+.boolean-options .option { min-height: 80px; justify-content: center; font-weight: 800; font-size: 1.4rem; }
+input[type="radio"] { accent-color: #3b6540; flex: none; }
+.choice-letter { color: var(--muted); font-weight: 750; }
+.answer-form .primary { margin-top: 18px; }
+.status, .feedback { color: var(--muted); overflow-wrap: anywhere; }
+.status:not(:empty), .feedback { margin-top: 12px; }
+.feedback { color: var(--ink); padding: 11px 14px; border-radius: 10px; font-weight: 700; }
+.correct { background: #e3f0d7; }
+.incorrect { background: #f8e4dc; }
+.result h1 { color: var(--green); }
+
+.editor-heading { margin-bottom: 16px; }
+.editor .pill { margin-bottom: 16px; }
+.title-panel, .editor-question { padding: 19px; }
+.editor-question { display: grid; gap: 13px; }
+.question-list { display: grid; gap: 10px; margin-block: 10px; }
+.question-top, .question-actions, .actions, .add-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.question-top { justify-content: space-between; }
+.field { display: grid; gap: 5px; color: var(--green); font-size: .94rem; font-weight: 700; }
+input:not([type="radio"]), textarea, select {
+  min-height: 44px;
+  padding: 9px 10px;
+  border: 1px solid #9aa896;
+  border-radius: 8px;
+  background-color: var(--white);
+  color: var(--ink);
+}
+input:not([type="radio"]), textarea { width: 100%; }
+textarea { resize: vertical; }
+select {
+  appearance: none;
+  background-image: linear-gradient(45deg, transparent 50%, #475b4c 50%), linear-gradient(135deg, #475b4c 50%, transparent 50%);
+  background-position: calc(100% - 15px) center, calc(100% - 10px) center;
+  background-size: 5px 5px;
+  background-repeat: no-repeat;
+  padding-right: 27px;
+}
+.editor-options { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.editor-footer { margin-top: 19px; }
+.empty, .loading { color: var(--muted); }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+@media (max-width: 660px) {
+  .site-header { padding-inline: 17px; min-height: 62px; }
+  main { padding-inline: 16px; }
+  .hero { grid-template-columns: 1fr; min-height: 0; border-radius: 22px; }
+  .hero-art { min-height: 210px; }
+  .tile-board { width: 148px; gap: 7px; }
+  .hero-copy { padding: 26px; }
+  .editor-options { grid-template-columns: 1fr; }
+}
+
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <a href="#quiz" class="brand"><span class="brand-mark" aria-hidden="true">?</span> <span id="brand-title">친구 퀴즈</span></a>
+    <a href="#edit" class="nav-link" id="editor-link">문제 편집</a>
+  </header>
+  <main id="app" tabindex="-1"><p class="loading" role="status">불러오는 중…</p></main>
+  <script id="shared-quiz" type="application/json">null</script>
+  <script>
+'use strict';
+const sample = {
+  title: "친구 퀴즈",
+  questions: [
+    { type: "choice", prompt: "문어의 다리는 몇 개일까요?", options: ["4개", "6개", "8개", "10개"], answer: 2 },
+    { type: "boolean", prompt: "제주도에는 한라산이 있다.", answer: true },
+    { type: "text", prompt: "대한민국의 수도는 어디인가요?", answers: ["서울", "서울시", "서울특별시"] },
+  ],
+};
+
+const scalar = (value) => typeof value === "string" ? value.trim() : "";
+const normalize = (value) => scalar(value).normalize("NFC").toLowerCase();
+
+function validateQuiz(input) {
+  const title = scalar(input?.title);
+  if (!title || title.length > 80) throw new Error("제목을 1~80자로 입력해 주세요.");
+  if (!Array.isArray(input.questions) || input.questions.length > 100) {
+    throw new Error("문항은 최대 100개까지 저장할 수 있어요.");
+  }
+  const questions = input.questions.map((item, index) => {
+    const invalid = (message) => { throw new Error(`${index + 1}번 문항 · ${message}`); };
+    const prompt = scalar(item?.prompt);
+    if (!prompt || prompt.length > 500) invalid("문제를 1~500자로 입력해 주세요.");
+    if (item.type === "choice") {
+      const options = Array.isArray(item.options) ? item.options.map(scalar) : [];
+      if (options.length !== 4 || options.some((option) => !option || option.length > 160)) {
+        invalid("보기 네 개를 각각 1~160자로 입력해 주세요.");
+      }
+      if (new Set(options.map(normalize)).size !== 4) invalid("보기는 서로 다르게 입력해 주세요.");
+      if (![0, 1, 2, 3].includes(item.answer)) invalid("정답 보기를 하나 골라 주세요.");
+      return { type: item.type, prompt, options, answer: item.answer };
+    }
+    if (item.type === "boolean" && typeof item.answer === "boolean") {
+      return { type: item.type, prompt, answer: item.answer };
+    }
+    if (item.type === "text") {
+      const answers = Array.isArray(item.answers) ? item.answers.map(scalar).filter(Boolean) : [];
+      if (!answers.length || answers.length > 20 || answers.some((answer) => answer.length > 160)) {
+        invalid("허용 답안을 1~20개 입력해 주세요. 각 답안은 최대 160자예요.");
+      }
+      return { type: item.type, prompt, answers };
+    }
+    return invalid("문제 유형과 정답을 확인해 주세요.");
+  });
+  return { title, questions };
+}
+
+function publicQuiz(version) {
+  const { title, questions } = JSON.parse(version.content);
+  return {
+    version: version.id,
+    title,
+    questions: questions.map(({ type, prompt, options }) => ({ type, prompt, options })),
+  };
+}
+
+function grade(question, answer) {
+  if (question.type === "choice" && [0, 1, 2, 3].includes(answer)) {
+    return { correct: question.answer === answer, answer: question.options[question.answer] };
+  }
+  if (question.type === "boolean" && typeof answer === "boolean") {
+    return { correct: question.answer === answer, answer: question.answer ? "O" : "X" };
+  }
+  if (question.type === "text" && typeof answer === "string" && normalize(answer) && answer.length <= 160) {
+    return {
+      correct: question.answers.some((accepted) => normalize(accepted) === normalize(answer)),
+      answer: question.answers[0],
+    };
+  }
+  return null;
+}
+
+const app = document.querySelector("#app");
+const types = { choice: "4지선다", boolean: "OX", text: "단답형" };
+const letters = ["A", "B", "C", "D"];
+
+function element(tag, text, className) {
+  const node = document.createElement(tag);
+  if (text != null) node.textContent = text;
+  if (className) node.className = className;
+  return node;
+}
+
+function button(text, action, className = "primary") {
+  const node = element("button", text, className);
+  node.type = "button";
+  if (action) node.addEventListener("click", action);
+  return node;
+}
+
+function link(text, href, className = "secondary") {
+  const node = element("a", text, className);
+  node.href = href;
+  return node;
+}
+
+function replace(content) {
+  app.replaceChildren(content);
+  app.setAttribute("aria-busy", "false");
+  const heading = app.querySelector("h1");
+  if (heading) {
+    heading.tabIndex = -1;
+    heading.focus({ preventScroll: true });
+  }
+}
+
+function statusNode(className = "status") {
+  const node = element("p", null, className);
+  node.setAttribute("role", "status");
+  return node;
+}
+
+
+const embedded = JSON.parse(document.querySelector("#shared-quiz").textContent);
+const isShared = embedded !== null;
+const storageKey = "chingu-quiz-offline-v1:" + location.pathname;
+const initialQuiz = embedded ?? sample;
+let canStore = !isShared;
+let state = { draft: initialQuiz, revision: 1, published: initialQuiz, publishedRevision: 1 };
+
+if (!isShared) {
+  try {
+    const saved = localStorage.getItem(storageKey);
+    if (saved) state = JSON.parse(saved);
+    else localStorage.setItem(storageKey, JSON.stringify(state));
+  } catch {
+    canStore = false;
+  }
+}
+
+const versions = new Map([[state.publishedRevision, state.published]]);
+
+function refreshState() {
+  if (!canStore) return;
+  try {
+    const saved = localStorage.getItem(storageKey);
+    if (!saved) return;
+    state = JSON.parse(saved);
+    versions.set(state.publishedRevision, state.published);
+  } catch {
+    // The last loaded quiz remains playable when browser storage is unavailable.
+  }
+}
+
+function saveState(next) {
+  if (canStore) {
+    try {
+      localStorage.setItem(storageKey, JSON.stringify(next));
+    } catch {
+      throw new Error("브라우저 저장 공간에 저장하지 못했어요.");
+    }
+  }
+  state = next;
+}
+
+function readDraft() {
+  refreshState();
+  return { quiz: structuredClone(state.draft), revision: state.revision, publishedRevision: state.publishedRevision };
+}
+
+async function api(path, method = "GET", body) {
+  refreshState();
+  if (path === "/api/quiz") {
+    return { quiz: publicQuiz({ id: state.publishedRevision, content: JSON.stringify(state.published) }) };
+  }
+  if (path === "/api/answer") {
+    const question = versions.get(body.version)?.questions[body.index];
+    const result = question && grade(question, body.answer);
+    if (!result) throw new Error("답안을 확인해 주세요.");
+    return result;
+  }
+  if (isShared || body.revision !== state.revision) throw new Error("초안을 다시 불러와 주세요.");
+  if (path === "/api/draft" && method === "PUT") {
+    const draft = validateQuiz(body.quiz);
+    saveState({ ...state, draft, revision: state.revision + 1 });
+    return readDraft();
+  }
+  if (path === "/api/publish" && method === "POST") {
+    if (!state.draft.questions.length) throw new Error("문항을 한 개 이상 추가해 주세요.");
+    saveState({ ...state, published: state.draft, publishedRevision: state.revision });
+    versions.set(state.publishedRevision, state.published);
+    return { publishedRevision: state.publishedRevision };
+  }
+  throw new Error("요청한 기능을 찾을 수 없어요.");
+}
+
+function downloadQuiz() {
+  refreshState();
+  const page = document.documentElement.cloneNode(true);
+  page.querySelector("#app").replaceChildren();
+  page.querySelector("#editor-link").remove();
+  page.querySelector("#brand-title").textContent = state.published.title;
+  page.querySelector("title").textContent = state.published.title;
+  page.querySelector("#shared-quiz").textContent = JSON.stringify(state.published).replaceAll("<", "\\u003c");
+  const html = "<!doctype html>\n" + page.outerHTML;
+  const url = URL.createObjectURL(new Blob([html], { type: "text/html;charset=utf-8" }));
+  const download = link("퀴즈 다운로드", url);
+  download.download = "index.html";
+  document.body.append(download);
+  download.click();
+  download.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+function hero(title, description, action, badge) {
+  const section = element("section", null, "hero");
+  const content = element("div", null, "hero-copy");
+  if (badge) content.append(element("p", badge, "badge"));
+  content.append(element("h1", title), element("p", description, "intro"));
+  if (action) content.append(action);
+  const art = element("div", null, "hero-art");
+  art.setAttribute("aria-hidden", "true");
+  const board = element("div", null, "tile-board");
+  board.append(
+    element("span", "?", "art-tile question-tile"),
+    element("span", "O", "art-tile circle-tile"),
+    element("span", "✳", "art-tile star-tile"),
+    element("span", "X", "art-tile cross-tile"),
+  );
+  art.append(board);
+  section.append(content, art);
+  return section;
+}
+
+let quiz;
+let questionIndex;
+let score;
+
+async function startPage() {
+  try {
+    ({ quiz } = await api("/api/quiz"));
+    if (!quiz) {
+      replace(hero("친구 퀴즈", "작성자가 퀴즈를 게시하면 이 링크에서 바로 풀 수 있어요.", null, "게시 준비 중"));
+      return;
+    }
+    const start = button("퀴즈 시작", async () => {
+      start.disabled = true;
+      try {
+        ({ quiz } = await api("/api/quiz"));
+        if (!quiz) return startPage();
+        questionIndex = 0;
+        score = 0;
+        showQuestion();
+      } catch {
+        start.disabled = false;
+        status.textContent = "퀴즈를 시작하지 못했어요. 다시 시도해 주세요.";
+      }
+    });
+    const status = statusNode();
+    const section = hero(quiz.title, "한 문제씩 풀고 바로 정답을 확인해 보세요.", start, `총 ${quiz.questions.length}문제`);
+    section.querySelector(".hero-copy").append(status);
+    replace(section);
+  } catch {
+    replace(hero("퀴즈를 불러오지 못했어요", "잠시 후 다시 시도해 주세요.", button("다시 불러오기", startPage)));
+  }
+}
+
+function showQuestion() {
+  const question = quiz.questions[questionIndex];
+  const section = element("section", null, "player");
+  const card = element("div", null, "panel question-panel");
+  const progressLabel = element("p", `${questionIndex + 1} / ${quiz.questions.length} 문제`, "progress-label");
+  const progress = element("progress");
+  progress.value = questionIndex + 1;
+  progress.max = quiz.questions.length;
+  progress.setAttribute("aria-label", "퀴즈 진행률");
+  const form = element("form", null, "answer-form");
+  const field = element("fieldset", null, "answer-field");
+  const label = element("legend", "답안", "sr-only");
+  const submit = button("답안 제출");
+  submit.type = "submit";
+  submit.disabled = true;
+  const status = statusNode();
+  let answer;
+
+  const update = (value) => {
+    answer = value;
+    submit.disabled = value === undefined || (typeof value === "string" && !value.trim());
+  };
+  field.append(label);
+  if (question.type === "text") {
+    const input = element("input");
+    input.setAttribute("aria-label", "단답형 답안");
+    input.placeholder = "답을 입력하세요";
+    input.maxLength = 160;
+    input.autocomplete = "off";
+    input.addEventListener("input", () => update(input.value));
+    field.append(input);
+  } else {
+    const options = question.type === "choice" ? question.options : ["O", "X"];
+    field.classList.add(question.type === "boolean" ? "boolean-options" : "choice-options");
+    options.forEach((option, index) => {
+      const row = element("label", null, "option");
+      const radio = element("input");
+      radio.name = "answer";
+      radio.type = "radio";
+      radio.addEventListener("change", () => update(question.type === "choice" ? index : index === 0));
+      row.append(radio);
+      if (question.type === "choice") row.append(element("span", letters[index], "choice-letter"));
+      row.append(element("span", option, "option-text"));
+      field.append(row);
+    });
+  }
+
+  form.append(field, status, submit);
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    if (submit.disabled) return;
+    submit.disabled = true;
+    field.disabled = true;
+    status.textContent = "";
+    try {
+      const result = await api("/api/answer", "POST", { version: quiz.version, index: questionIndex, answer });
+      if (result.correct) score += 1;
+      status.className = result.correct ? "feedback correct" : "feedback incorrect";
+      status.textContent = `${result.correct ? "정답이에요!" : "틀렸어요."} 정답 · ${result.answer}`;
+      const isLast = questionIndex + 1 === quiz.questions.length;
+      const next = button(isLast ? "결과 보기" : "다음 문제", () => {
+        if (isLast) {
+          showResult();
+          return;
+        }
+        questionIndex += 1;
+        showQuestion();
+      });
+      submit.replaceWith(next);
+      next.focus();
+    } catch (error) {
+      status.textContent = error.message;
+      field.disabled = false;
+      submit.disabled = false;
+    }
+  });
+
+  card.append(element("p", types[question.type], "badge"), element("h1", question.prompt), form);
+  section.append(progressLabel, progress, card);
+  replace(section);
+}
+
+function showResult() {
+  const section = element("section", null, "panel result");
+  section.append(
+    element("p", "퀴즈 완료", "badge"),
+    element("h1", `${score} / ${quiz.questions.length}문제 정답`),
+    element("p", quiz.title, "intro"),
+    button("다시 풀기", startPage),
+  );
+  replace(section);
+}
+
+function field(labelText, control) {
+  const label = element("label", null, "field");
+  label.append(element("span", labelText), control);
+  return label;
+}
+
+function textInput(value, maxLength, action, multiline = false) {
+  const input = element(multiline ? "textarea" : "input");
+  input.value = value;
+  input.maxLength = maxLength;
+  input.addEventListener("input", () => action(input.value));
+  return input;
+}
+
+function newQuestion(type) {
+  if (type === "choice") return { type, prompt: "", options: ["", "", "", ""], answer: 0 };
+  if (type === "boolean") return { type, prompt: "", answer: true };
+  return { type, prompt: "", answers: [] };
+}
+
+function showEditor(initial) {
+  let { quiz: draft, revision, publishedRevision } = initial;
+  let dirty = false;
+  let busy = false;
+  const section = element("section", null, "editor");
+  const heading = element("div", null, "editor-heading");
+  heading.append(element("h1", "문제 편집"), element("p", "문제를 편집하고 게시하면 공유용 HTML을 내려받을 수 있어요.", "intro"));
+  const state = statusNode("pill");
+  const form = element("form", null, "editor-form");
+  form.addEventListener("submit", (event) => event.preventDefault());
+  const fields = element("fieldset", null, "editor-fields");
+  fields.append(element("legend", "퀴즈 편집", "sr-only"));
+  const titlePanel = element("div", null, "panel title-panel");
+  const title = textInput(draft.title, 80, (value) => { draft.title = value; changed(); });
+  titlePanel.append(field("퀴즈 제목", title));
+  const questions = element("div", null, "question-list");
+  const addRow = element("div", null, "add-row");
+  const addType = element("select");
+  addType.setAttribute("aria-label", "추가할 문항 유형");
+  Object.entries(types).forEach(([value, name]) => {
+    const option = element("option", name);
+    option.value = value;
+    addType.append(option);
+  });
+  const add = button("문항 추가", () => {
+    draft.questions.push(newQuestion(addType.value));
+    changed();
+    renderQuestions(draft.questions.length - 1);
+  }, "secondary");
+  addRow.append(addType, add);
+  fields.append(titlePanel, questions, addRow);
+  const footer = element("div", null, "editor-footer");
+  const status = statusNode();
+  if (!canStore) status.textContent = "이 브라우저에서는 파일의 저장 공간을 사용할 수 없어요. 지금 탭에서 편집한 뒤 HTML 파일로 내려받으세요.";
+  const actions = element("div", null, "actions");
+  const download = button("공유용 HTML 내려받기", () => {
+    downloadQuiz();
+    status.textContent = "게시된 퀴즈가 담긴 HTML 파일을 내려받았어요.";
+  }, "secondary");
+  const save = button("초안 저장", saveDraft, "secondary");
+  const publish = button("게시하기", publishDraft);
+  actions.append(save, publish, download);
+  footer.append(actions, status);
+  form.append(fields, footer);
+  section.append(heading, state, form);
+
+  function sync() {
+    state.textContent = dirty ? "저장하지 않은 변경 사항" : publishedRevision === revision
+      ? "게시됨" : publishedRevision === null ? "게시 전" : "저장된 초안";
+    fields.disabled = busy;
+    download.disabled = busy;
+    add.disabled = draft.questions.length >= 100;
+    save.disabled = busy || (!dirty && revision > 0);
+    publish.disabled = busy || dirty || revision === 0 || !draft.questions.length || publishedRevision === revision;
+  }
+
+  function changed() {
+    dirty = true;
+    status.textContent = "";
+    sync();
+  }
+
+  function renderQuestions(focusIndex) {
+    questions.replaceChildren();
+    if (!draft.questions.length) questions.append(element("p", "아래에서 첫 문항을 추가해 주세요.", "empty"));
+    draft.questions.forEach((item, index) => {
+      const card = element("section", null, "panel editor-question");
+      const top = element("div", null, "question-top");
+      const label = element("h2", `${index + 1}번 문항 · ${types[item.type]}`);
+      const controls = element("div", null, "question-actions");
+      const move = (offset) => {
+        const target = index + offset;
+        [draft.questions[index], draft.questions[target]] = [draft.questions[target], draft.questions[index]];
+        changed();
+        renderQuestions(target);
+      };
+      const up = button("위로", () => move(-1), "small");
+      const down = button("아래로", () => move(1), "small");
+      up.disabled = index === 0;
+      down.disabled = index === draft.questions.length - 1;
+      const remove = button("삭제", () => {
+        draft.questions.splice(index, 1);
+        changed();
+        renderQuestions(Math.min(index, draft.questions.length - 1));
+        if (!draft.questions.length) add.focus();
+      }, "small delete");
+      controls.append(up, down, remove);
+      top.append(label, controls);
+      const prompt = textInput(item.prompt, 500, (value) => { item.prompt = value; changed(); }, true);
+      prompt.rows = 2;
+      card.append(top, field("문제", prompt));
+      if (item.type === "choice") {
+        const choices = element("div", null, "editor-options");
+        item.options.forEach((option, i) => {
+          choices.append(field(`보기 ${letters[i]}`, textInput(option, 160, (value) => { item.options[i] = value; changed(); })));
+        });
+        card.append(choices);
+      }
+      if (item.type === "text") {
+        const answers = textInput(item.answers.join("\n"), 3220, (value) => { item.answers = value.split("\n"); changed(); }, true);
+        answers.rows = 3;
+        card.append(field("허용 답안 (한 줄에 하나씩)", answers));
+      } else {
+        const select = element("select");
+        (item.type === "choice" ? letters : ["O", "X"]).forEach((value, i) => {
+          const option = element("option", value);
+          option.value = i;
+          select.append(option);
+        });
+        select.value = item.type === "choice" ? item.answer : Number(!item.answer);
+        select.addEventListener("change", () => {
+          item.answer = item.type === "choice" ? Number(select.value) : select.value === "0";
+          changed();
+        });
+        card.append(field("정답", select));
+      }
+      questions.append(card);
+      if (focusIndex === index) prompt.focus();
+    });
+  }
+
+  async function saveDraft() {
+    busy = true;
+    sync();
+    try {
+      ({ quiz: draft, revision } = await api("/api/draft", "PUT", { revision, quiz: draft }));
+      dirty = false;
+      title.value = draft.title;
+      renderQuestions();
+      status.textContent = "초안을 저장했어요. 게시하기를 누르면 퀴즈에 반영돼요.";
+    } catch (error) {
+      status.textContent = error.message;
+    } finally {
+      busy = false;
+      sync();
+    }
+  }
+
+  async function publishDraft() {
+    busy = true;
+    sync();
+    try {
+      ({ publishedRevision } = await api("/api/publish", "POST", { revision }));
+      status.textContent = "게시했어요. 친구에게 보낼 HTML을 내려받을 수 있어요.";
+    } catch (error) {
+      status.textContent = error.message;
+    } finally {
+      busy = false;
+      sync();
+    }
+  }
+
+  renderQuestions();
+  sync();
+  replace(section);
+}
+
+
+function showPage() {
+  const edit = !isShared && location.hash === "#edit";
+  const navigation = document.querySelector("#editor-link");
+  if (navigation) {
+    navigation.href = edit ? "#quiz" : "#edit";
+    navigation.textContent = edit ? "퀴즈로 돌아가기" : "문제 편집";
+  }
+  if (edit) showEditor(readDraft());
+  else startPage();
+}
+
+window.addEventListener("hashchange", showPage);
+showPage();
+
+  </script>
+</body>
+</html>
